@@ -1,0 +1,49 @@
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    mem_limit: 2g
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${DB_PASSWORD}
+      MSSQL_PID: "Express"
+      MSSQL_Memory_Limit_MB: "1024"
+    volumes:
+      - sql_data:/var/opt/mssql
+    healthcheck:
+      test: /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$${MSSQL_SA_PASSWORD}" -C -Q "SELECT 1" || exit 1
+      interval: 10s
+      retries: 10
+      start_period: 15s
+
+  backend:
+    build: ./backend
+    mem_limit: 384m
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      AllowedHosts: ${ALLOWED_HOSTS}
+      ConnectionStrings__DefaultConnection: "Server=db;Database=Dsw2026Tpi;User Id=sa;Password=${DB_PASSWORD};TrustServerCertificate=True;"
+      Admin__Password: ${ADMIN_PASSWORD}
+      Jwt__Key: ${JWT_KEY}
+      Jwt__Issuer: "Dsw2026Tpi.Api"
+      Jwt__Audience: "Dsw2026Tpi.Client"
+      Cors__AllowedOrigins__0: ${FRONTEND_URL}
+    volumes:
+      - backend_logs:/app/Logs
+
+  frontend:
+    build: ./frontend
+    mem_limit: 128m
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./certs:/etc/nginx/certs:ro 
+
+volumes:
+  sql_data:
+  backend_logs:
