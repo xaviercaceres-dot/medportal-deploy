@@ -71,14 +71,17 @@ Copiá `.env.example` a `.env` y completá las variables (nunca subas `.env` a G
 
 ## Despliegue
 
-### 1. Actualizar repositorios
+## Despliegue
+
+### 1. Clonar los repositorios (primera vez)
+
+Cloná `medportal-deploy` y, dentro de esa carpeta, los repositorios `backend` y `frontend` respetando esos nombres:
 
 ```bash
-git pull
-# Si backend/ o frontend/ tienen cambios nuevos, actualizarlos también:
-git -C backend pull
-git -C frontend pull
-```
+git clone <URL_MEDPORTAL_DEPLOY> medportal-deploy
+cd medportal-deploy
+git clone <URL_MEDPORTAL_API> backend
+git clone <URL_MEDPORTAL_WEB> frontend
 
 ### 2. Preparar `.env` y certificados
 
