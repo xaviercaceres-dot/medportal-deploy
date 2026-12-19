@@ -17,7 +17,7 @@ flowchart LR
   end
 ```
 
-### Servicios, redes y límites (optimizado para 8 GB de RAM)
+### Servicios, redes y límites
 
 | Servicio | Imagen / Build | Redes | Puertos al host | Límite RAM / Swap | PIDs | Healthcheck |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -80,8 +80,8 @@ Cloná `medportal-deploy` y, dentro de esa carpeta, los repositorios `backend` y
 ```bash
 git clone <URL_MEDPORTAL_DEPLOY> medportal-deploy
 cd medportal-deploy
-git clone <URL_MEDPORTAL_API> backend
-git clone <URL_MEDPORTAL_WEB> frontend
+git clone <https://github.com/xaviercaceres-dot/medportal-api> backend
+git clone <https://github.com/xaviercaceres-dot/medportal-web> frontend
 
 ### 2. Preparar `.env` y certificados
 
