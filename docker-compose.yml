@@ -1,48 +1,100 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   db:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+    image: mcr.microsoft.com/mssql/server:2022-CU28-GDR1-ubuntu-22.04
+    restart: unless-stopped
     mem_limit: 2g
+    memswap_limit: 2g
+    pids_limit: 512
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
     environment:
       ACCEPT_EULA: "Y"
-      MSSQL_SA_PASSWORD: ${DB_PASSWORD}
+      MSSQL_SA_PASSWORD: ${DB_PASSWORD:?falta definir DB_PASSWORD}
       MSSQL_PID: "Express"
       MSSQL_Memory_Limit_MB: "1024"
     volumes:
       - sql_data:/var/opt/mssql
+    networks:
+      - backend_net
     healthcheck:
-      test: /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$${MSSQL_SA_PASSWORD}" -C -Q "SELECT 1" || exit 1
-      interval: 10s
-      retries: 10
-      start_period: 15s
+      test: ["CMD-SHELL", "SQLCMDPASSWORD=\"$$MSSQL_SA_PASSWORD\" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -Q \"SELECT 1\" > /dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
 
   backend:
-    build: ./backend
+    build: ${BACKEND_BUILD_CONTEXT:-./backend}
+    restart: unless-stopped
     mem_limit: 384m
+    memswap_limit: 384m
+    pids_limit: 256
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging: *default-logging
     depends_on:
       db:
         condition: service_healthy
     environment:
       ASPNETCORE_ENVIRONMENT: Production
-      AllowedHosts: ${ALLOWED_HOSTS}
-      ConnectionStrings__DefaultConnection: "Server=db;Database=Dsw2026Tpi;User Id=sa;Password=${DB_PASSWORD};TrustServerCertificate=True;"
-      Admin__Password: ${ADMIN_PASSWORD}
-      Jwt__Key: ${JWT_KEY}
+      AllowedHosts: ${ALLOWED_HOSTS:?falta definir ALLOWED_HOSTS}
+      ConnectionStrings__DefaultConnection: "Server=db;Database=Dsw2026Tpi;User Id=sa;Password=${DB_PASSWORD:?falta definir DB_PASSWORD};TrustServerCertificate=True;"
+      Admin__Password: ${ADMIN_PASSWORD:?falta definir ADMIN_PASSWORD}
+      Jwt__Key: ${JWT_KEY:?falta definir JWT_KEY}
       Jwt__Issuer: "Dsw2026Tpi.Api"
-      Jwt__Audience: "Dsw2026Tpi.Client"
-      Cors__AllowedOrigins__0: ${FRONTEND_URL}
+      Jwt__Audience: ${JWT_AUDIENCE:-Dsw2026Tpi.Client}
+      Cors__AllowedOrigins__0: ${FRONTEND_URL:?falta definir FRONTEND_URL}
     volumes:
       - backend_logs:/app/Logs
+    networks:
+      - frontend_net
+      - backend_net
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 8080 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
 
   frontend:
-    build: ./frontend
+    build: ${FRONTEND_BUILD_CONTEXT:-./frontend}
+    restart: unless-stopped
     mem_limit: 128m
+    memswap_limit: 128m
+    pids_limit: 128
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     ports:
       - "80:80"
       - "443:443"
     volumes:
-      - ./certs:/etc/nginx/certs:ro 
+      - ./certs:/etc/nginx/certs:ro
+    networks:
+      - frontend_net
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsSk --connect-timeout 3 https://127.0.0.1/ > /dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+networks:
+  frontend_net:
+  backend_net:
+    internal: true
 
 volumes:
   sql_data:

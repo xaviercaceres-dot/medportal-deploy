@@ -1,4 +1,6 @@
 backend/
 frontend/
 .env
+.env.*
+!.env.example
 certs/
