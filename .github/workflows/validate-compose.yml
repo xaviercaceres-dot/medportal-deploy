@@ -14,8 +14,11 @@ jobs:
       - name: Descargar el repositorio
         uses: actions/checkout@v4
 
-      - name: Copiar .env.example como .env temporal
-        run: cp .env.example .env
-
       - name: Validar sintaxis de docker-compose.yml
+        env:
+          DB_PASSWORD: dummy_ci_password_123
+          ADMIN_PASSWORD: dummy_admin_password_123
+          JWT_KEY: dummy_jwt_key_with_at_least_32_characters_for_ci
+          ALLOWED_HOSTS: localhost
+          FRONTEND_URL: https://localhost
         run: docker compose config --quiet
