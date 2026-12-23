@@ -1,0 +1,21 @@
+name: Validar Docker Compose
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Copiar .env.example como .env temporal
+        run: cp .env.example .env
+
+      - name: Validar sintaxis de docker-compose.yml
+        run: docker compose config --quiet
