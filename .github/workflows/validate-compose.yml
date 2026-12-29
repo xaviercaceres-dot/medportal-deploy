@@ -2,9 +2,9 @@ name: Validar Docker Compose
 
 on:
   push:
-    branches: [main]
+    branches: [development, main]
   pull_request:
-    branches: [main]
+    branches: [development, main]
 
 jobs:
   validate:
