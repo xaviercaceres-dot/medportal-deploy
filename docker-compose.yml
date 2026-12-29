@@ -24,14 +24,18 @@ services:
     networks:
       - backend_net
     healthcheck:
-      test: ["CMD-SHELL", "SQLCMDPASSWORD=\"$$MSSQL_SA_PASSWORD\" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -Q \"SELECT 1\" > /dev/null || exit 1"]
+      test:
+        [
+          "CMD-SHELL",
+          'SQLCMDPASSWORD="$$MSSQL_SA_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -Q "SELECT 1" > /dev/null || exit 1',
+        ]
       interval: 30s
       timeout: 5s
       retries: 5
       start_period: 20s
 
   backend:
-    build: ${BACKEND_BUILD_CONTEXT:-./backend}
+    image: ghcr.io/xaviercaceres-dot/medportal-api:${IMAGE_TAG:-dev}
     restart: unless-stopped
     mem_limit: 384m
     memswap_limit: 384m
@@ -66,7 +70,7 @@ services:
       start_period: 15s
 
   frontend:
-    build: ${FRONTEND_BUILD_CONTEXT:-./frontend}
+    image: ghcr.io/xaviercaceres-dot/medportal-web:${IMAGE_TAG:-dev}
     restart: unless-stopped
     mem_limit: 128m
     memswap_limit: 128m
@@ -85,7 +89,11 @@ services:
     networks:
       - frontend_net
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsSk --connect-timeout 3 https://127.0.0.1/ > /dev/null || exit 1"]
+      test:
+        [
+          "CMD-SHELL",
+          "curl -fsSk --connect-timeout 3 https://127.0.0.1/ > /dev/null || exit 1",
+        ]
       interval: 30s
       timeout: 5s
       retries: 3
